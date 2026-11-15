@@ -10,13 +10,15 @@ df = df.dropna(subset=["StockCode"])
 
 
 # 1b. Ubah Customer ID jadi string dulu (semula float karena ada NaN),
-#     lalu yang kosong diisi "000000" dan namanya jadi "Guest"
+#     lalu yang kosong diisi "000000", namanya jadi "Guest",
+#     dan Country-nya diubah jadi "Unspecified"
 #     (dipertahankan sebagai transaksi tamu, bukan dihapus)
 customer_kosong = df["Customer ID"].isna()
 df["Customer ID"] = df["Customer ID"].apply(
     lambda x: "000000" if pd.isna(x) else str(int(x))
 )
 df.loc[customer_kosong, "Customer Name"] = "Guest"
+df.loc[customer_kosong, "Country"] = "Unspecified"
 
 
 # 2. Hapus StockCode yang bukan produk (POST, BANK CHARGES, dll)
@@ -47,7 +49,7 @@ df = df[harga_valid]
 
 # 7. Hapus customer yang punya lebih dari satu negara
 #    -> Customer ID "000000" (Guest) DIKECUALIKAN dari pengecekan ini,
-#       karena wajar kalau banyak transaksi guest berasal dari negara berbeda-beda
+#       karena semua baris Guest sekarang Country-nya seragam "Unspecified"
 cek_country = df[df["Customer ID"] != "000000"]
 jumlah_negara = cek_country.groupby("Customer ID")["Country"].nunique()
 customer_bermasalah = jumlah_negara[jumlah_negara > 1].index
@@ -82,6 +84,7 @@ print("Data awal:", jumlah_awal)
 print("Data yang terhapus:", jumlah_awal - jumlah_akhir)
 print("Data setelah dibersihkan:", jumlah_akhir)
 print("Jumlah baris Guest (Customer ID 000000):", (df["Customer ID"] == "000000").sum())
+print("Jumlah baris Country 'Unspecified':", (df["Country"] == "Unspecified").sum())
 print("Jumlah baris Description 'UNKNOWN' (StockCode tanpa description valid sama sekali):",
       (df["Description"] == "UNKNOWN").sum())
 
