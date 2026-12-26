@@ -7,23 +7,38 @@ USE retail_db;
 DELIMITER $$
 
 CREATE TRIGGER trg_update_stock_after_invoiceline_insert
-AFTER INSERT ON InvoiceLine
+BEFORE INSERT ON InvoiceLine
 FOR EACH ROW
 BEGIN
     DECLARE v_invoiceStatus VARCHAR(15);
+    DECLARE v_stockQuantity INT;
 
     SELECT invoiceStatus INTO v_invoiceStatus
     FROM Invoices
     WHERE invoiceID = NEW.invoiceID;
 
-    IF v_invoiceStatus = 'Cancelled' THEN
+    SELECT stockQuantity INTO v_stockQuantity
+    FROM Products
+    WHERE stockCode = NEW.stockCode;
+
+    IF v_invoiceStatus <> 'Cancelled' AND
+       v_stockQuantity < NEW.quantity THEN
+
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Stock is not sufficient';
+
+    ELSEIF v_invoiceStatus = 'Cancelled' THEN
+
         UPDATE Products
         SET stockQuantity = stockQuantity + NEW.quantity
         WHERE stockCode = NEW.stockCode;
+
     ELSE
+
         UPDATE Products
         SET stockQuantity = stockQuantity - NEW.quantity
         WHERE stockCode = NEW.stockCode;
+
     END IF;
 END$$
 
