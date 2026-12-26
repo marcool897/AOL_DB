@@ -7,7 +7,7 @@ WHERE unitPrice < 5.00;
 -- Query 2: 
 UPDATE Invoices
 SET InvoiceStatus = 'Cancelled'
-WHERE invoiceID LIKE 'C%';
+WHERE invoiceID = '123456';
 
 -- Query 3:
 SELECT
